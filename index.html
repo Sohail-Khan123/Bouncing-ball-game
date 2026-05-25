@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing ball game</title>
+    <style>
+        p div{
+            display: inline-block;
+        }
+        #area{
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 650px;
+            height: 540px; 
+            margin: 50px auto; /* Centers the game on the screen */
+            border: solid 1px black;
+            border-radius: 20px;
+        }
+        #h {            
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+        #main{
+            background-color: gray;
+            width: 600px;
+            height: 380px;
+            position: relative;
+            overflow: hidden;   /* Keeps the ball from showing if it goes out of bounds */
+        }
+        #score{
+            margin-top: 10px;
+            margin-bottom: 10px;
+            font-size: 20px;
+            color: rgb(58, 57, 57);
+        }
+        #button{
+            background-color: darkgreen;
+            border: none;
+            height: 40px;
+            width: 100px;
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+        
+        #ball{
+            width: 20px;
+            height: 20px;
+            background-color: red;
+            border-radius: 50%;
+            position: absolute;
+            top: 10px;
+            left: 260px;
+        }
+        #stick{
+            width: 100px;
+            height: 15px;
+            background-color: darkblue;
+            border-radius: 10px;   
+            position: absolute; 
+            bottom: 10px;
+            left: 220px;                    
+        }
+    </style>
+</head>
+<body >
+    <div id="area">
+        <h1 id="h">Bouncing Ball</h1>
+        <div id="main">
+            <div id="ball"> </div>
+            <div id="stick"> </div>
+        </div>
+        <p id="score"><strong>Score: 0</strong></p>
+        <button id="button" >start Game</button>
+    </div>
+    <script>
+        const gameArea = document.getElementById("main");
+        const ball = document.getElementById("ball");
+        const stick = document.getElementById("stick");
+        const score = document.getElementById("score");
+        const btn = document.getElementById("button");
+        // Use let for variables that will change
+        let gameLoop;
+        let isPlaying = false;
+
+        var gameSpeed=20;   //update the ball position after 20 milliseconds
+        var curr_score=0;
+        var posX = 260;     //X axis position of the ball
+        var posY = 10;
+        var updateX = 5;    //changing by 5px
+        var updateY = 5;
+        var stick_pos = 220;  
+        
+        function move_ball(){
+            // Horizontal Wall Collision
+            if(posX <= 0 || posX >=580 ){
+                updateX = -updateX;
+            }
+            // Top Wall Collision
+            else if(posY<=0){
+                updateY = -updateY;                
+            }
+            
+            const stickWidth = stick.offsetWidth;
+            const ballWidth = ball.offsetWidth;
+        
+            // Calculate the current and future bottom edge of the ball
+            let currentBottom = posY + ballWidth;
+            let nextBottom = posY + updateY + ballWidth;
+            let paddleTop = 355;
+
+            // Did the ball cross the paddle's top edge during this specific frame?
+            // (Meaning: It was above the paddle, but the next step puts it on or below the paddle)
+            if (currentBottom <= paddleTop && nextBottom >= paddleTop) {
+                
+                // Check if the ball's X aligns with the paddle's X
+                if (posX + ballWidth >= stick_pos && posX <= (stick_pos + stickWidth)) {
+                    curr_score++;
+                    score.innerHTML = `<strong>Score: ${curr_score}</strong>`; 
+                    
+                    // Speed increase logic
+                    if (updateX > 0) updateX += 0.2;
+                    else updateX -= 0.2;
+                    
+                    if (updateY > 0) updateY += 0.2;
+                    else updateY -= 0.2;
+                    
+                    updateY = -updateY; 
+                    
+                    // Force ball to sit exactly on top of the paddle so it doesn't get trapped
+                    posY = paddleTop - ballWidth; 
+                }
+            }
+            // Game Over Condition
+            if(posY>380){
+            gameover();
+            return;
+            }           
+            // Apply Movement 
+            posX = posX+updateX;
+            posY = posY+updateY;
+            ball.style.left=posX+"px";
+            ball.style.top=posY+"px";
+            
+        }
+        function move_stick(eventObj){
+            // Using getBoundingClientRect prevents the jumping bug if you hover over the ball/paddle directly
+            const rect = gameArea.getBoundingClientRect();
+            stick_pos = eventObj.clientX - rect.left - (stick.offsetWidth / 2);
+            
+            // Constrain paddle to game bounds
+            if (stick_pos < 0) stick_pos = 0;
+            if (stick_pos > 500) stick_pos = 500; 
+
+            stick.style.left = stick_pos + "px";
+        }
+
+        function start(){            
+            if (isPlaying) return; // Prevent multiple intervals
+            
+            // Reset game variables for fresh starts
+            curr_score = 0;
+            posX = 260;
+            posY = 10;
+            updateX = 5;
+            updateY = 5;
+            gameSpeed = 20;
+            score.innerHTML = `<strong>Score: 0</strong>`;
+            ball.style.left = posX + "px";
+            ball.style.top = posY + "px";
+            
+            isPlaying = true;
+            btn.disabled = true;    // Disable button while playing
+            gameLoop = setInterval(move_ball, gameSpeed);
+
+        }
+        function gameover(){
+            clearInterval(gameLoop);
+            isPlaying = false;
+            btn.disabled = false;      // Re-enable button
+            btn.innerText = "Play Again";
+            window.alert(`Game Over! Final Score: ${curr_score}`);
+        }
+        gameArea.addEventListener("mousemove",move_stick);
+        btn.addEventListener("click",start);
+        // btn.onclick = start;
+        // gameArea.onmouseover = move_stick();
+        
+    </script>
+</body>
+</html>
